@@ -13,6 +13,14 @@
 .update-download-progress small{grid-column:1/-1;color:var(--muted);font-size:10px}
 .software-update-panel__footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .software-update-panel__link{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none}
+.software-update-panel .connection-form>strong,.software-update-panel .connection-form>p{grid-column:1/-1}
+.update-feishu-login,.update-download-progress,.update-release-notes,.update-release-notes__missing{grid-column:1/-1}
+.update-feishu-login{display:grid;justify-items:center;gap:10px;padding:18px 16px;border:1px solid #8bb9cf;border-radius:6px;background:#eef8fc;text-align:center}
+.update-feishu-login>strong{font-size:14px}
+.update-feishu-login>p{max-width:480px;margin:0;color:var(--muted);font-size:12px;line-height:1.65}
+.update-feishu-login__qr{width:200px;height:200px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff;object-fit:contain}
+.update-feishu-login__link{display:inline-flex;align-items:center;gap:6px;color:var(--cyan);font-size:12px;font-weight:800;text-decoration:none}
+.update-feishu-login__link:hover{text-decoration:underline}
 .connection-wizard__saved{margin-top:7px!important;color:var(--green)!important;font-weight:800}
 .advanced-connection{margin-bottom:14px;border:1px dashed var(--line-strong);border-radius:5px;background:var(--surface-soft)}
 .advanced-connection>summary{padding:13px 16px;color:var(--muted);font-size:12px;font-weight:800;cursor:pointer}

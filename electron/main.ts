@@ -13,14 +13,15 @@ import {
 } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { spawn } from 'node:child_process'
 import { CredentialVault, type GitLabCredentialInput } from './credentialVault.js'
 import { startLocalServer } from './localServer.js'
 import { createRepositoryMiddleware } from '../server/repositoryApiPlugin.js'
 import { ProjectRegistry } from '../server/projectRegistry.js'
 import { access, mkdir, rm, writeFile } from 'node:fs/promises'
 import { IdentityKeyService } from './identityKeyService.js'
-import electronUpdater from 'electron-updater'
 import { UpdateCoordinator } from './updateCoordinator.js'
+import { FeishuUpdater } from './feishuUpdater.js'
 import { createUpdateBackup } from './updateBackup.js'
 import {
   mayTrustInternalCertificate,
@@ -29,8 +30,6 @@ import {
 } from './certificatePolicy.js'
 import { AppSettingsStore, type AppSettings } from './appSettingsStore.js'
 import { parseExternalHttpUrl } from './externalUrl.js'
-
-const { autoUpdater } = electronUpdater
 
 ipcMain.handle('notifications:show', (_event, input: { title: string; body: string }) => {
   if (!Notification.isSupported()) return false
@@ -198,11 +197,13 @@ function registerIronforgeHandlers() {
   })
 }
 
-function registerUpdateHandlers(coordinator: UpdateCoordinator) {
+function registerUpdateHandlers(coordinator: UpdateCoordinator, updater: FeishuUpdater) {
   ipcMain.handle('updates:status', () => coordinator.status())
   ipcMain.handle('updates:check', () => coordinator.check())
   ipcMain.handle('updates:download', () => coordinator.download())
   ipcMain.handle('updates:install', () => coordinator.install())
+  ipcMain.handle('updates:feishu-login', () => updater.startLogin())
+  ipcMain.handle('updates:feishu-login-status', () => updater.loginState())
 }
 
 function registerResetHandler(userDataPath: string) {
@@ -271,8 +272,28 @@ app.whenReady().then(async () => {
     new AppSettingsStore(join(userDataPath, 'app-settings.json')),
   )
   registerResetHandler(userDataPath)
+  const feishuUpdater = new FeishuUpdater({
+    userDataPath,
+    packaged: app.isPackaged,
+    currentVersion: app.getVersion(),
+    appRoot: join(currentDirectory, '..'),
+    resourcesPath: process.resourcesPath,
+    launchInstaller: (installerPath) => {
+      try {
+        const child = spawn(installerPath, ['--updated', '/S'], {
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: true,
+        })
+        child.once('error', () => undefined)
+        child.unref()
+      } finally {
+        app.quit()
+      }
+    },
+  })
   const updateCoordinator = new UpdateCoordinator({
-    updater: autoUpdater,
+    updater: feishuUpdater,
     packaged: app.isPackaged,
     currentVersion: app.getVersion(),
     beforeInstall: () =>
@@ -289,7 +310,7 @@ app.whenReady().then(async () => {
       }).show()
     },
   })
-  registerUpdateHandlers(updateCoordinator)
+  registerUpdateHandlers(updateCoordinator, feishuUpdater)
   updateCoordinator.startPeriodicChecks()
   app.once('before-quit', () => updateCoordinator.stopPeriodicChecks())
   let sshKeygenExecutable = 'ssh-keygen'

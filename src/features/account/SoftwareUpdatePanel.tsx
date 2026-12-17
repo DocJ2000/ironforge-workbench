@@ -1,13 +1,20 @@
-import { Download, ExternalLink, RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { updateClient, type UpdateStatus } from '../../data/updateClient'
+import { Download, ExternalLink, QrCode, RefreshCw } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  updateClient,
+  type FeishuLoginState,
+  type UpdateStatus,
+} from '../../data/updateClient'
 import { notificationClient } from '../../data/notificationClient'
+import { FEISHU_UPDATE_WEB_URL } from '../../domain/updateSource'
 
 interface UpdateClient {
   status: () => Promise<UpdateStatus>
   check: () => Promise<UpdateStatus>
   download: () => Promise<UpdateStatus>
   install: () => Promise<UpdateStatus>
+  feishuLogin?: () => Promise<FeishuLoginState>
+  feishuLoginStatus?: () => Promise<FeishuLoginState>
 }
 
 const labels: Record<UpdateStatus['phase'], string> = {
@@ -25,15 +32,16 @@ export function SoftwareUpdatePanel({
 }: {
   client?: UpdateClient
 }) {
-  const projectUrl = 'https://github.com/DocJ2000/ironforge-workbench'
   const [status, setStatus] = useState<UpdateStatus | null>(null)
   const [busy, setBusy] = useState(false)
+  const [login, setLogin] = useState<FeishuLoginState | null>(null)
+  const [loginBusy, setLoginBusy] = useState(false)
 
   useEffect(() => {
     void client.status().then(setStatus)
   }, [client])
 
-  async function run(action: () => Promise<UpdateStatus>) {
+  const run = useCallback(async (action: () => Promise<UpdateStatus>) => {
     setBusy(true)
     try {
       setStatus(await action())
@@ -46,7 +54,59 @@ export function SoftwareUpdatePanel({
     } finally {
       setBusy(false)
     }
+  }, [])
+
+  async function startFeishuLogin() {
+    if (!client.feishuLogin) return
+    setLoginBusy(true)
+    setLogin(null)
+    try {
+      setLogin(await client.feishuLogin())
+    } catch (cause) {
+      setLogin({
+        step: 'error',
+        url: '',
+        qr: '',
+        error: cause instanceof Error ? cause.message : '连接飞书失败，请稍后重试。',
+      })
+    } finally {
+      setLoginBusy(false)
+    }
   }
+
+  useEffect(() => {
+    if (!login || login.step === 'done' || login.step === 'error' || !client.feishuLoginStatus) {
+      return
+    }
+    let cancelled = false
+    const timer = window.setInterval(() => {
+      void client
+        .feishuLoginStatus?.()
+        .then((next) => {
+          if (cancelled) return
+          setLogin((current) =>
+            current &&
+            current.step === next.step &&
+            current.url === next.url &&
+            current.qr === next.qr &&
+            current.error === next.error
+              ? current
+              : next,
+          )
+          if (next.step === 'done') {
+            window.clearInterval(timer)
+            void run(client.check).then(() => {
+              setLogin((current) => (current?.step === 'done' ? null : current))
+            })
+          }
+        })
+        .catch(() => undefined)
+    }, 1000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [client, run, login])
 
   async function downloadUpdate() {
     setBusy(true)
@@ -85,6 +145,9 @@ export function SoftwareUpdatePanel({
     }
   }
 
+  const loginVisible = Boolean(login && login.step !== 'done')
+  const needsLogin = Boolean(status?.needsLogin || loginVisible)
+
   return (
     <section className="connection-section software-update-panel">
       <header>
@@ -103,6 +166,46 @@ export function SoftwareUpdatePanel({
               ? `已下载 ${status.progress ?? 0}%`
               : status?.message ?? (status ? labels[status.phase] : '请稍候')}
         </p>
+        {loginVisible && login ? (
+          <section className="update-feishu-login" aria-live="polite">
+            <strong>
+              {login.step === 'app'
+                ? '连接飞书（第 1 步，共 2 步）'
+                : login.step === 'login'
+                  ? '连接飞书（第 2 步，共 2 步）'
+                  : login.step === 'error'
+                    ? '连接飞书没有完成'
+                    : '正在连接飞书'}
+            </strong>
+            <p>
+              {login.step === 'error'
+                ? login.error
+                : login.step === 'app'
+                  ? '请在弹出的飞书页面扫码并确认创建应用授权；完成后会自动进行下一步。'
+                  : login.step === 'login'
+                    ? '请用飞书扫描下面的二维码，并在手机上确认登录。'
+                    : '正在准备飞书登录二维码，请稍候。'}
+            </p>
+            {login.qr ? (
+              <img
+                alt="飞书登录二维码"
+                className="update-feishu-login__qr"
+                src={login.qr}
+              />
+            ) : null}
+            {login.url && login.step !== 'error' ? (
+              <a
+                className="update-feishu-login__link"
+                href={login.url}
+                rel="noreferrer"
+                target="_blank"
+              >
+                <ExternalLink size={15} />
+                {login.qr ? '二维码扫不了？在浏览器中打开' : '在浏览器中打开登录页面'}
+              </a>
+            ) : null}
+          </section>
+        ) : null}
         {status?.phase === 'downloading' ? (
           <div className="update-download-progress">
             <progress aria-label="新版本下载进度" max="100" value={status.progress ?? 0} />
@@ -131,14 +234,24 @@ export function SoftwareUpdatePanel({
       <footer className="software-update-panel__footer">
         <a
           className="button button--secondary software-update-panel__link"
-          href={projectUrl}
+          href={FEISHU_UPDATE_WEB_URL}
           rel="noreferrer"
           target="_blank"
         >
           <ExternalLink size={17} />
-          GitHub 项目
+          飞书更新登记表
         </a>
-        {status?.phase === 'available' ? (
+        {needsLogin ? (
+          <button
+            className="button button--primary"
+            disabled={loginBusy}
+            onClick={() => void startFeishuLogin()}
+            type="button"
+          >
+            <QrCode size={17} />
+            {loginBusy ? '正在生成登录二维码' : loginVisible ? '重新扫码' : '连接飞书'}
+          </button>
+        ) : status?.phase === 'available' ? (
           <button
             className="button button--primary"
             disabled={busy}

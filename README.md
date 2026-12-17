@@ -4,9 +4,9 @@
 
 ## 下载最新版
 
-[点击这里下载最新版 Windows 安装包](https://github.com/DocJ2000/ironforge-workbench/releases/latest/download/ironforge-workbench-Setup.exe)
+[前往飞书「软件更新登记表」下载最新版 Windows 安装包](https://tinyphoton.feishu.cn/base/XLuFbEVyBaJbsKsnFdMcXh40n1A?table=tblDdMmlP2JiP0aK&view=vew3AUt2SA)（需要飞书登录，在 `ironforge-workbench` 记录中下载 `EXE` 附件，并核对记录中的 `SHA256`）
 
-这是尚未进行代码签名的公开测试版本。Windows 第一次运行安装包时可能显示安全提醒，请确认下载地址来自本仓库。
+这是尚未进行代码签名的公开测试版本。Windows 第一次运行安装包时可能显示安全提醒，请确认安装包来自登记表中的官方记录。
 
 ## 能做什么
 
@@ -48,11 +48,15 @@ git@your-gitlab.example.com:group/project.git
 
 在“账户与链接”页面中找到软件更新：
 
-1. 点击检查更新；
-2. 软件发现新版本后，由用户决定是否下载；
+从 0.1.29 起，更新信息改由飞书云文档·多维表格「软件更新登记表」提供（[打开登记表](https://tinyphoton.feishu.cn/base/XLuFbEVyBaJbsKsnFdMcXh40n1A?table=tblDdMmlP2JiP0aK&view=vew3AUt2SA)），不再从 GitHub Releases 检查更新：
+
+1. 点击 **检查新版本**；第一次需要先点 **连接飞书**，用飞书扫码或在浏览器中确认登录（只需一次，其他功能不受影响）；
+2. 软件发现新版本后，由用户决定是否下载，下载后会按登记表里的 SHA256 校验安装包；
 3. 下载完成后，再由用户决定是否安装；
 4. 安装前会备份本软件的设置和加密凭据；
 5. 升级不会修改或删除用户选择的工程项目文件夹。
+
+详细的用户与维护者操作说明见 [软件更新使用文档（飞书版）](docs/software-update-feishu.md)。
 
 ## 隐私与公开版本
 
@@ -87,9 +91,7 @@ npm.cmd run audit:public-release
 ## 生成 Windows 安装包
 
 ```powershell
-$env:GH_OWNER='你的 GitHub 用户名'
-$env:GH_REPO='ironforge-workbench'
 npm.cmd run package:win
 ```
 
-正式发布时应通过构建环境提供 GitHub 发布凭据，禁止把访问令牌写入源码。面向更大范围分发前，建议配置 Windows 代码签名。
+`package:win` 会在 `release/` 下生成 `ironforge-workbench-Setup.exe` 和 `latest.yml`。安装包内置 Git 与飞书 CLI 运行时，不需要 GitHub 发布凭据。发布新版本时把安装包和 SHA256 登记到飞书「软件更新登记表」，步骤见 [软件更新使用文档（飞书版）](docs/software-update-feishu.md)。面向更大范围分发前，建议配置 Windows 代码签名。

@@ -3,12 +3,19 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 describe('desktop main process packaging', () => {
-  it('loads electron-updater through its CommonJS-compatible default export', async () => {
+  it('checks software updates from the Feishu Base registry instead of GitHub', async () => {
     const source = await readFile(join(process.cwd(), 'electron/main.ts'), 'utf8')
+    const config = await readFile(
+      join(process.cwd(), 'electron-builder.config.cjs'),
+      'utf8',
+    )
 
-    expect(source).toContain("import electronUpdater from 'electron-updater'")
-    expect(source).toContain('const { autoUpdater } = electronUpdater')
-    expect(source).not.toContain("import { autoUpdater } from 'electron-updater'")
+    expect(source).toContain("import { FeishuUpdater } from './feishuUpdater.js'")
+    expect(source).toContain('updater: feishuUpdater')
+    expect(source).not.toContain('electron-updater')
+    expect(config).not.toContain('GH_OWNER')
+    expect(config).not.toContain("provider: 'github'")
+    expect(config).toContain("{ from: 'dist-runtime/lark', to: 'lark' }")
   })
 
   it('keeps the public product name consistent across the Windows package', async () => {

@@ -89,7 +89,7 @@ it('requires separate clicks to check, download, and install', async () => {
   await waitFor(() => expect(client.install).toHaveBeenCalledOnce())
 })
 
-it('shows a GitHub project link in the update panel', async () => {
+it('links to the Feishu update registry instead of GitHub', async () => {
   const client = {
     status: vi.fn().mockResolvedValue({ phase: 'idle', currentVersion: '1.0.0' }),
     check: vi.fn(),
@@ -99,8 +99,64 @@ it('shows a GitHub project link in the update panel', async () => {
 
   render(<SoftwareUpdatePanel client={client} />)
 
-  expect(screen.getByRole('link', { name: 'GitHub 项目' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: '飞书更新登记表' })).toHaveAttribute(
     'href',
-    'https://github.com/DocJ2000/ironforge-workbench',
+    'https://tinyphoton.feishu.cn/base/XLuFbEVyBaJbsKsnFdMcXh40n1A?table=tblDdMmlP2JiP0aK&view=vew3AUt2SA',
   )
+})
+
+it('asks to connect Feishu with a QR code, then checks again automatically', async () => {
+  vi.useFakeTimers()
+  const check = vi.fn().mockResolvedValue({
+    phase: 'available',
+    currentVersion: '0.1.28',
+    availableVersion: '0.1.29',
+  })
+  const client = {
+    status: vi.fn().mockResolvedValue({
+      phase: 'error',
+      currentVersion: '0.1.28',
+      message: '需要连接飞书后才能检查更新。',
+      needsLogin: true,
+    }),
+    check,
+    download: vi.fn(),
+    install: vi.fn(),
+    feishuLogin: vi.fn().mockResolvedValue({
+      step: 'login',
+      url: 'https://example.feishu.cn/device',
+      qr: 'data:image/png;base64,AAAA',
+      error: '',
+    }),
+    feishuLoginStatus: vi.fn().mockResolvedValue({
+      step: 'done',
+      url: '',
+      qr: '',
+      error: '',
+    }),
+  }
+
+  render(<SoftwareUpdatePanel client={client} />)
+  await act(async () => { await Promise.resolve() })
+  expect(screen.getByText('需要连接飞书后才能检查更新。')).toBeVisible()
+
+  fireEvent.click(screen.getByRole('button', { name: '连接飞书' }))
+  await act(async () => { await Promise.resolve() })
+  expect(screen.getByAltText('飞书登录二维码')).toHaveAttribute(
+    'src',
+    'data:image/png;base64,AAAA',
+  )
+  expect(screen.getByRole('link', { name: '二维码扫不了？在浏览器中打开' })).toHaveAttribute(
+    'href',
+    'https://example.feishu.cn/device',
+  )
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1100)
+  })
+  await act(async () => { await Promise.resolve() })
+  expect(client.feishuLoginStatus).toHaveBeenCalled()
+  expect(check).toHaveBeenCalledTimes(1)
+  expect(screen.getByText('发现新版本 0.1.29')).toBeVisible()
+  vi.useRealTimers()
 })

@@ -52,6 +52,8 @@ interface Window {
       check: () => Promise<DesktopUpdateStatus>
       download: () => Promise<DesktopUpdateStatus>
       install: () => Promise<DesktopUpdateStatus>
+      feishuLogin?: () => Promise<DesktopFeishuLoginState>
+      feishuLoginStatus?: () => Promise<DesktopFeishuLoginState>
     }
     userData?: {
       reset: () => Promise<boolean>
@@ -82,5 +84,13 @@ interface DesktopUpdateStatus {
   availableVersion?: string
   progress?: number
   message?: string
+  needsLogin?: boolean
   releases?: Array<{ version: string; notes: string[] }>
+}
+
+interface DesktopFeishuLoginState {
+  step: 'idle' | 'app' | 'login' | 'done' | 'error'
+  url: string
+  qr: string
+  error: string
 }

@@ -13,7 +13,7 @@ const targets = [
 const textExtensions = new Set(['.js', '.cjs', '.mjs', '.json', '.html', '.css', '.yml', '.yaml', '.txt'])
 const escapePattern = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const forbidden = [
-  /tinyphoton/i,
+  // 软件更新已迁移到飞书 Base（XLuFbEVyBaJbsKsnFdMcXh40n1A），更新登记表链接需保留在安装包内。
   /gitlfs\.lab\.tp/i,
   /sso\.lab\.tp/i,
   /ironforge\.holo\.tp/i,

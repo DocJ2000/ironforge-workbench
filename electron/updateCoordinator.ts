@@ -1,4 +1,4 @@
-interface UpdateInfo {
+export interface UpdateInfo {
   version?: string
   releaseNotes?: string | Array<{ version?: string; note?: string | null }>
 }
@@ -35,7 +35,14 @@ export interface UpdateStatus {
   availableVersion?: string
   progress?: number
   message?: string
+  needsLogin?: boolean
   releases?: Array<{ version: string; notes: string[] }>
+}
+
+const UPDATE_FAILED_MESSAGE = '暂时无法完成更新，请稍后重试。当前版本仍可正常使用。'
+
+interface UserFacingUpdateError extends Error {
+  needsLogin?: boolean
 }
 
 interface UpdateCoordinatorOptions {
@@ -93,12 +100,17 @@ export class UpdateCoordinator {
     updater.on('update-downloaded', (info) =>
       this.set({ phase: 'ready', availableVersion: info.version }),
     )
-    updater.on('error', () =>
+    updater.on('error', (error) => {
+      const userError = error as UserFacingUpdateError | undefined
       this.set({
         phase: 'error',
-        message: '暂时无法完成更新，请稍后重试。当前版本仍可正常使用。',
-      }),
-    )
+        message:
+          typeof userError?.needsLogin === 'boolean'
+            ? userError.message
+            : UPDATE_FAILED_MESSAGE,
+        needsLogin: Boolean(userError?.needsLogin),
+      })
+    })
   }
 
   private set(next: Partial<UpdateStatus>) {
@@ -118,7 +130,10 @@ export class UpdateCoordinator {
   ) {
     if (!this.packaged || this.initialCheckTimer || this.periodicCheckTimer) return
     const checkWhenIdle = () => {
-      if (this.state.phase === 'idle' || this.state.phase === 'error') {
+      if (
+        (this.state.phase === 'idle' || this.state.phase === 'error') &&
+        !this.state.needsLogin
+      ) {
         void this.check()
       }
     }
@@ -137,17 +152,27 @@ export class UpdateCoordinator {
 
   async check() {
     if (!this.packaged) return this.status()
-    this.set({ phase: 'checking', message: undefined, progress: undefined })
-    await this.updater.checkForUpdates().catch(() => {
-      this.set({ phase: 'error', message: '检查更新失败，请确认网络连接后重试。' })
+    this.set({
+      phase: 'checking',
+      message: undefined,
+      progress: undefined,
+      needsLogin: undefined,
+    })
+    await this.updater.checkForUpdates().catch((error: unknown) => {
+      this.fail(error, '检查更新失败，请确认网络连接后重试。')
     })
     return this.status()
   }
 
   async download() {
     if (this.state.phase !== 'available') throw new Error('当前没有可下载的新版本')
-    this.set({ phase: 'downloading', progress: 0 })
-    await this.updater.downloadUpdate()
+    this.set({ phase: 'downloading', progress: 0, needsLogin: undefined })
+    try {
+      await this.updater.downloadUpdate()
+    } catch (error) {
+      this.fail(error, '下载更新失败，请稍后重试。')
+      throw error
+    }
     return this.status()
   }
 
@@ -156,6 +181,18 @@ export class UpdateCoordinator {
     await this.beforeInstall()
     this.updater.quitAndInstall()
     return this.status()
+  }
+
+  private fail(error: unknown, fallback: string) {
+    const userError = error as UserFacingUpdateError | undefined
+    this.set({
+      phase: 'error',
+      message:
+        typeof userError?.needsLogin === 'boolean'
+          ? userError.message
+          : fallback,
+      needsLogin: Boolean(userError?.needsLogin),
+    })
   }
 }
 

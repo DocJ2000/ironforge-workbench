@@ -40,6 +40,8 @@ contextBridge.exposeInMainWorld('ironforgeDesktop', {
     check: () => ipcRenderer.invoke('updates:check'),
     download: () => ipcRenderer.invoke('updates:download'),
     install: () => ipcRenderer.invoke('updates:install'),
+    feishuLogin: () => ipcRenderer.invoke('updates:feishu-login'),
+    feishuLoginStatus: () => ipcRenderer.invoke('updates:feishu-login-status'),
   },
   userData: {
     reset: () => ipcRenderer.invoke('user-data:reset'),

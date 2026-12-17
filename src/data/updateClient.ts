@@ -13,8 +13,18 @@ export interface UpdateStatus {
   availableVersion?: string
   progress?: number
   message?: string
+  needsLogin?: boolean
   releases?: Array<{ version: string; notes: string[] }>
 }
+
+export interface FeishuLoginState {
+  step: 'idle' | 'app' | 'login' | 'done' | 'error'
+  url: string
+  qr: string
+  error: string
+}
+
+const idleLogin: FeishuLoginState = { step: 'idle', url: '', qr: '', error: '' }
 
 const unavailable: UpdateStatus = {
   phase: 'unavailable',
@@ -28,4 +38,8 @@ export const updateClient = {
   check: () => window.ironforgeDesktop?.updates?.check() ?? Promise.resolve(unavailable),
   download: () => window.ironforgeDesktop?.updates?.download() ?? Promise.resolve(unavailable),
   install: () => window.ironforgeDesktop?.updates?.install() ?? Promise.resolve(unavailable),
+  feishuLogin: () =>
+    window.ironforgeDesktop?.updates?.feishuLogin?.() ?? Promise.resolve(idleLogin),
+  feishuLoginStatus: () =>
+    window.ironforgeDesktop?.updates?.feishuLoginStatus?.() ?? Promise.resolve(idleLogin),
 }
