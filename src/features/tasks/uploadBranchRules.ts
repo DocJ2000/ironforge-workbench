@@ -2,7 +2,7 @@ import type { RepositorySnapshot } from '../../domain/repository'
 
 export function uploadBranchNames(repository: RepositorySnapshot) {
   return repository.branches
-    .filter((item) => item.remote && item.name.startsWith('dev/'))
+    .filter((item) => item.remote)
     .map((item) => item.name)
     .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
 }

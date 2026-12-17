@@ -155,7 +155,7 @@ it('blocks upload when both the computer and cloud have newer work', () => {
   expect(retryPush).not.toHaveBeenCalled()
 })
 
-it('only offers cloud development branches and falls back from a local-only branch', () => {
+it('offers every cloud branch and falls back from a local-only branch', () => {
   const repository = structuredClone(getDemoRepository())
   repository.branch = 'dev/T2+'
   repository.branches = [
@@ -175,16 +175,16 @@ it('only offers cloud development branches and falls back from a local-only bran
       commit: 'def67890',
       commitMessage: 'internal work',
       updatedAt: '2026-07-28',
-      remote: false,
+      remote: true,
       current: false,
     },
   ]
 
-  expect(uploadBranchNames(repository)).toEqual(['dev/T1', 'dev/T2'])
+  expect(uploadBranchNames(repository)).toEqual(['codex/internal', 'dev/T1', 'dev/T2', 'main'])
   expect(initialUploadBranch(repository)).toBe('dev/T2')
 })
 
-it('keeps main as a source for creating the first cloud work version', () => {
+it('lists main as a cloud branch that can also be a source for new work versions', () => {
   const repository = structuredClone(getDemoRepository())
   repository.branch = 'main'
   repository.branches = [{
@@ -197,7 +197,7 @@ it('keeps main as a source for creating the first cloud work version', () => {
     current: true,
   }]
 
-  expect(uploadBranchNames(repository)).toEqual([])
+  expect(uploadBranchNames(repository)).toEqual(['main'])
   expect(branchStartNames(repository)).toEqual(['main'])
 })
 

@@ -110,11 +110,31 @@ export interface CreateBranchInput {
   startPoint: string
 }
 
-export function validateRetryPushBranch(branch: string) {
-  if (!/^dev\/[A-Za-z0-9._+/-]+$/.test(branch.trim())) {
-    throw new Error('只能上传到开发分支')
+/**
+ * 分支名只做 Git 层面的合法性检查，不再限制必须以 dev/ 开头，
+ * 这样云端已有的 main、codex/ 等分支都可以切换和上传。
+ */
+export function validateBranchName(branch: string) {
+  const name = branch.trim()
+  if (
+    !name ||
+    name.startsWith('-') ||
+    /[\s~^:?*[\\]/.test(name) ||
+    name.includes('..') ||
+    name.includes('@{') ||
+    name.startsWith('/') ||
+    name.endsWith('/') ||
+    name.endsWith('.') ||
+    name.endsWith('.lock') ||
+    name.includes('//')
+  ) {
+    throw new Error('分支名称不合法')
   }
-  return branch.trim()
+  return name
+}
+
+export function validateRetryPushBranch(branch: string) {
+  return validateBranchName(branch)
 }
 
 export async function createRepositoryBranch(
@@ -147,10 +167,7 @@ export async function createAndPublishRepositoryBranch(
   input: CreateBranchInput,
   credentials?: GitRemoteCredentials,
 ) {
-  const name = input.name.trim()
-  if (!/^dev\/[A-Za-z0-9._+/-]+$/.test(name)) {
-    throw new Error('只能创建 dev/ 开头的工作版本')
-  }
+  const name = validateBranchName(input.name)
 
   const originalBranch = await git(repositoryPath, ['branch', '--show-current'])
   let created = false

@@ -26,6 +26,7 @@ import {
   pruneDeletedTrackedBranches,
   refreshRepositoryRemoteBranches,
   pushRepositoryBranch,
+  validateBranchName,
   type CreateBranchInput,
 } from './gitBranchOperations.js'
 import {
@@ -267,10 +268,7 @@ export function createRepositoryMiddleware({
     input: CreateBranchInput,
   ) => {
     if (createBranch) return createBranch(input)
-    const name = input.name.trim()
-    if (!/^dev\/[A-Za-z0-9._+/-]+$/.test(name)) {
-      throw new Error('只能创建 dev/ 开头的工作版本')
-    }
+    const name = validateBranchName(input.name)
     const repository = await scan(path)
     const projectCredentials = await resolveCredentials(projectId)
     const gitLab = createGitLabClient({

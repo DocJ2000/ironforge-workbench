@@ -88,7 +88,7 @@ export function ProjectActionsPage({
       const result = await api.refreshBranches()
       if (result.branches) {
         const nextBranches = result.branches
-          .filter((item) => item.remote && item.name.startsWith('dev/'))
+          .filter((item) => item.remote)
           .map((item) => item.name)
           .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
         setAvailableBranches(nextBranches)
@@ -167,7 +167,7 @@ export function ProjectActionsPage({
           <small>
             {currentBranchIsCloudWork
               ? '传统 Git 流程会先确认 checkout 到哪个分支，再上传或下载。'
-              : '这个分支不在 GitLab 云端开发分支列表里，可能已经被删除。请先切换到一个云端已有分支。'}
+              : '这个分支不在 GitLab 云端分支列表里，可能已经被删除。请先切换到一个云端已有分支。'}
           </small>
           {branchError ? <p className="project-branch-switcher__error">{branchError}</p> : null}
         </div>
@@ -179,7 +179,7 @@ export function ProjectActionsPage({
             onChange={(event) => setSelectedBranch(event.target.value)}
             value={selectedBranch}
           >
-            {!availableBranches.length ? <option value="">没有云端开发分支</option> : null}
+            {!availableBranches.length ? <option value="">没有云端分支</option> : null}
             {availableBranches.map((branch) => <option key={branch} value={branch}>{branch}</option>)}
           </select>
         </label>

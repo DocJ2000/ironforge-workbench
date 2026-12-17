@@ -138,6 +138,15 @@ it('refreshes the branch list from GitLab', async () => {
         remote: true,
         current: false,
       },
+      {
+        name: 'codex/dragon-bom-release-20260924',
+        stage: '开发分支',
+        commit: 'abc88888',
+        commitMessage: 'codex branch on GitLab',
+        updatedAt: '2026-09-24',
+        remote: true,
+        current: false,
+      },
     ],
   })
   const onRefresh = vi.fn().mockResolvedValue(undefined)
@@ -153,6 +162,7 @@ it('refreshes the branch list from GitLab', async () => {
 
   await waitFor(() => expect(refreshBranches).toHaveBeenCalledOnce())
   await waitFor(() => expect(screen.getByRole('option', { name: 'dev/T3' })).toBeInTheDocument())
+  expect(screen.getByRole('option', { name: 'codex/dragon-bom-release-20260924' })).toBeInTheDocument()
   expect(onRefresh).toHaveBeenCalledOnce()
 })
 

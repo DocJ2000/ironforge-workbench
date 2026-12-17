@@ -18,9 +18,11 @@ import {
   validateRetryPushBranch,
 } from './gitBranchOperations'
 
-it('only allows retrying uploads to development branches', () => {
-  expect(() => validateRetryPushBranch('main')).toThrow('只能上传到开发分支')
-  expect(() => validateRetryPushBranch('dev/T2')).not.toThrow()
+it('allows retrying uploads to any valid cloud branch name', () => {
+  expect(() => validateRetryPushBranch('main')).not.toThrow()
+  expect(() => validateRetryPushBranch('codex/dragon-bom-release-20260924')).not.toThrow()
+  expect(validateRetryPushBranch('  dev/T2  ')).toBe('dev/T2')
+  expect(() => validateRetryPushBranch('bad branch')).toThrow('分支名称不合法')
 })
 
 const repositories: string[] = []
@@ -174,15 +176,24 @@ describe('createAndPublishRepositoryBranch', () => {
     expect(git(repositoryPath, 'branch', '--list', 'dev/T3')).toBe('')
   })
 
-  it('only permits development branch names', async () => {
-    const repositoryPath = await createRepository()
+  it('permits any valid branch name and still rejects invalid names', async () => {
+    const { repositoryPath, remotePath } = await createRepositoryWithRemote()
+
+    await createAndPublishRepositoryBranch(repositoryPath, {
+      name: 'codex/main-copy',
+      startPoint: 'dev/T2',
+    })
+
+    expect(git(repositoryPath, 'branch', '--show-current')).toBe('codex/main-copy')
+    expect(git(remotePath, 'show-ref', '--verify', 'refs/heads/codex/main-copy'))
+      .toContain('refs/heads/codex/main-copy')
 
     await expect(
       createAndPublishRepositoryBranch(repositoryPath, {
-        name: 'main-copy',
+        name: 'bad branch',
         startPoint: 'dev/T2',
       }),
-    ).rejects.toThrow('只能创建 dev/ 开头的工作版本')
+    ).rejects.toThrow('分支名称不合法')
   })
 })
 
