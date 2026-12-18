@@ -2,8 +2,6 @@ import {
   Factory,
   FolderKanban,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
   UserRound,
   X,
@@ -14,7 +12,6 @@ import { navigationMemoryClient } from '../data/navigationMemoryClient'
 
 export function AppShell() {
   const location = useLocation()
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [gitLabDestination, setGitLabDestination] = useState(
     () => navigationMemoryClient.gitLabDestination(),
@@ -35,7 +32,7 @@ export function AppShell() {
     }
   }, [location.pathname])
   return (
-    <div className={`app-shell${sidebarCollapsed ? ' app-shell--collapsed' : ''}`}>
+    <div className="app-shell">
       <aside
         aria-label="项目导航"
         className={`sidebar${mobileNavOpen ? ' sidebar--mobile-open' : ''}`}
@@ -48,19 +45,6 @@ export function AppShell() {
             <strong>Ironforge</strong>
             <span>工程师工作台</span>
           </div>
-          <button
-            aria-label={sidebarCollapsed ? '展开侧栏' : '收起侧栏'}
-            className="icon-button sidebar__collapse"
-            onClick={() => setSidebarCollapsed((current) => !current)}
-            title={sidebarCollapsed ? '展开侧栏' : '收起侧栏'}
-            type="button"
-          >
-            {sidebarCollapsed ? (
-              <PanelLeftOpen size={18} />
-            ) : (
-              <PanelLeftClose size={18} />
-            )}
-          </button>
           <button
             aria-label="关闭导航"
             className="icon-button sidebar__mobile-close"

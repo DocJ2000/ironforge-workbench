@@ -105,11 +105,6 @@ code {
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   height: 100vh;
   overflow: hidden;
-  transition: grid-template-columns 160ms ease;
-}
-
-.app-shell--collapsed {
-  grid-template-columns: 72px minmax(0, 1fr);
 }
 
 .sidebar {
@@ -126,45 +121,6 @@ code {
 
 .icon-button.sidebar__mobile-close {
   display: none;
-}
-
-.app-shell--collapsed .brand {
-  grid-template-columns: 34px;
-  justify-content: center;
-  padding-inline: 10px;
-}
-
-.app-shell--collapsed .brand > div:nth-child(2),
-.app-shell--collapsed .repository-switcher__copy,
-.app-shell--collapsed .repository-switcher > svg,
-.app-shell--collapsed .primary-nav span,
-.app-shell--collapsed .sidebar__profile > div:last-child {
-  display: none;
-}
-
-.app-shell--collapsed .sidebar__collapse {
-  position: absolute;
-  top: 77px;
-}
-
-.app-shell--collapsed .repository-switcher {
-  grid-template-columns: 32px;
-  justify-content: center;
-  width: 48px;
-  margin: 50px auto 8px;
-  padding: 7px;
-}
-
-.app-shell--collapsed .primary-nav a {
-  grid-template-columns: 24px;
-  justify-content: center;
-  padding: 0;
-}
-
-.app-shell--collapsed .sidebar__profile {
-  grid-template-columns: 34px;
-  justify-content: center;
-  padding-inline: 10px;
 }
 
 .mobile-nav-backdrop {
@@ -268,12 +224,6 @@ code {
 .repository-source--live > span {
   background: #67c49a;
   box-shadow: 0 0 0 3px rgba(103, 196, 154, 0.12);
-}
-
-.app-shell--collapsed .repository-source {
-  justify-content: center;
-  margin-inline: 0;
-  font-size: 0;
 }
 
 .repository-switcher__icon {
@@ -465,10 +415,6 @@ code {
 
   .sidebar--mobile-open {
     transform: translateX(0);
-  }
-
-  .sidebar__collapse {
-    display: none;
   }
 
   .icon-button.sidebar__mobile-close {
